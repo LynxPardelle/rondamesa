@@ -1,6 +1,6 @@
 # RondaMesa
 
-RondaMesa acompaña partidas presenciales en teléfonos. El anfitrión abre una sesión, comparte una invitación y coordina un orden de turnos visible para las personas de la mesa. El anfitrión paga por funciones de sesión y continuidad. Los jugadores invitados entran gratis. La unidad de precio propuesta es el anfitrión con sesiones activas y capacidad acotada de invitados.
+RondaMesa acompaña partidas presenciales en teléfonos. El anfitrión abre una sesión, comparte una invitación y coordina un orden de turnos visible para las personas de la mesa. La beta permite probar el recorrido completo sin registrar una tarjeta. El modelo comercial previsto cobra al anfitrión por funciones de sesión y continuidad. Los jugadores invitados entran gratis. La unidad de precio propuesta es el anfitrión con sesiones activas y capacidad acotada de invitados.
 
 ## Recorrido
 

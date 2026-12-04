@@ -24,7 +24,7 @@
   "checkIntegrationId": 15368,
   "bypassActors": [],
   "requiredApprovals": 0,
-  "deployEnabled": false,
+  "deploymentVariable": "ENABLE_AWS_DEPLOY",
   "actionsPolicies": [
     {
       "id": 16290,

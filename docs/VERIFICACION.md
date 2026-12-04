@@ -1,10 +1,16 @@
 # Verificación de RondaMesa
 
-## 3 de diciembre de 2026
+## Beta pública del 3 de diciembre de 2026
+
+Los tres dominios HTTPS sirvieron HTML renderizado por Angular en Lambda, JavaScript y salud del ambiente. Las rutas protegidas rechazaron el acceso anónimo. La primera publicación en producción usó los archivos del [build de testing](https://github.com/LynxPardelle/rondamesa/actions/runs/47235280633). El [PR de producción](https://github.com/LynxPardelle/rondamesa/pull/6) conservó el mismo árbol de archivos.
+
+En producción, dos contextos móviles independientes de Chromium completaron el recorrido con Cognito y WebSocket reales. El anfitrión entró, creó una mesa e invitó al jugador. Ambos vieron el turno y la segunda ronda. El jugador recuperó el estado al reconectar y perdió acceso al cerrar la mesa. Se verificó el formulario de alta y se usó una cuenta temporal para el acceso. La prueba eliminó la cuenta y la mesa ficticias. La concurrencia y la recuperación a un instante anterior se probaron por separado en [AWS testing](aceptacion-testing.md).
+
+## Verificación local previa a la publicación
 
 En Windows con Node.js 24, pasaron las 19 pruebas del backend y las herramientas con DynamoDB Local 3.3.0 en loopback. Ninguna se omitió. Se comprobó un ganador entre dos avances concurrentes, el recibo original en una repetición autorizada, un solo consumo por invitación y ticket, la recuperación de un invitado y el cierre de la mesa. Un cambio transaccional produjo un evento de DynamoDB Streams Local. El destino que representa la conexión del jugador fue sustituido por una captura local.
 
-El frontend produjo los paquetes de navegador y Lambda. La invocación local del handler devolvió HTML de Angular renderizado. Dos contextos móviles de Chromium comprobaron creación, invitación, reintento y reconexión con identidades y respuestas de prueba. Se validó la plantilla integrada con cfn-lint en us-east-1. La aceptación en AWS requiere el login de Cognito, distribución HTTPS con DNS, conexiones WebSocket y restauración en testing. El plan conserva esos criterios abiertos.
+El frontend produjo los paquetes de navegador y Lambda. La invocación local del handler devolvió HTML de Angular renderizado. Dos contextos móviles de Chromium comprobaron creación, invitación, reintento y reconexión con identidades y respuestas de prueba. Se validó la plantilla integrada con cfn-lint en us-east-1.
 
 ## Preparación original con el nombre Mesa de Rol
 
