@@ -28,8 +28,8 @@ La primera oferta organiza sesiones y turnos. El contenido descriptivo de los pa
 
 El anfitrión entra con Cognito. La sesión tiene nombre, orden, turno, ronda y versión. El avance y el cierre comprueban el acceso y confirman los cambios en DynamoDB. Cada invitación se canjea una vez y entrega un ticket breve para conectar un teléfono. El cliente usa una credencial de reconexión para obtener un nuevo ticket. La consola muestra los cambios de turno confirmados y permite recuperar el estado. El precio por anfitrión sigue siendo una hipótesis comercial. El piloto, la restauración y los cobros se evalúan por separado.
 
-## Uso de material previo
-
 La invitación dura 15 minutos y admite un canje. La mesa acepta hasta 24 invitados activos. La identidad de invitado y su credencial de reconexión duran 24 horas. Cada conexión usa un ticket de 60 segundos. Al reconectar, el jugador obtiene un ticket nuevo y recupera la versión confirmada del turno.
+
+## Uso de material previo
 
 La propuesta toma la idea de anfitrión, jugador y sesión de los repositorios Game Master. Esta base usa código nuevo y reglas de coordinación independientes de cualquier sistema de juego.
