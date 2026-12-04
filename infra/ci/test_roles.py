@@ -25,6 +25,10 @@ class DeliveryPolicy(unittest.TestCase):
                 trust["token.actions.githubusercontent.com:sub"], SUB + ":environment:" + stage
             )
             policy = {p["Sid"]: p for p in github["Policies"][0]["PolicyDocument"]["Statement"]}
+            self.assertTrue({"cloudformation:GetTemplateSummary", "cloudformation:DescribeChangeSet",
+                             "cloudformation:DescribeStacks", "cloudformation:DescribeStackEvents"}
+                            <= set(policy["ReadOwnStack"]["Action"]))
+            self.assertEqual(policy["ReadOwnStack"]["Resource"], policy["PlanOwnStack"]["Resource"])
             role = f"arn:aws:iam::{ACCOUNT}:role/rondamesa-cfn-{stage}"
             self.assertEqual(policy["DelegateOnlyToCloudFormation"]["Resource"], role)
             self.assertEqual(
