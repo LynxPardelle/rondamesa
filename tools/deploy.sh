@@ -5,6 +5,8 @@ stage=${1:?Indica el ambiente}
 branch=${GITHUB_REF_NAME:?Falta la rama de entrega}
 : "${WEB_HOSTED_ZONE_ID:?Configura la zona publica en el ambiente}"
 : "${WEB_CERTIFICATE_ARN:?Configura el certificado ACM en el ambiente}"
+: "${AWS_CFN_ROLE_ARN:?Configura el rol de CloudFormation del ambiente}"
+: "${SAM_ARTIFACT_BUCKET:?Configura el bucket de artefactos SAM}"
 [[ ${AWS_REGION:?Falta la region del ambiente} == us-east-1 ]]
 config=$(node tools/check-config.mjs "$branch")
 jq -e --arg stage "$stage" '.stage == $stage' <<<"$config" >/dev/null
@@ -37,6 +39,7 @@ fi
   sam build --template-file template.yaml --config-env "$stage"
   sam deploy --template-file .aws-sam/build/template.yaml --config-file ../../samconfig.toml \
     --config-env "$stage" --no-confirm-changeset --no-fail-on-empty-changeset \
+    --role-arn "$AWS_CFN_ROLE_ARN" --s3-bucket "$SAM_ARTIFACT_BUCKET" --s3-prefix "rondamesa/$stage" \
     --parameter-overrides "Stage=$stage" "WebDomainName=$domain" \
       "WebHostedZoneId=$WEB_HOSTED_ZONE_ID" "WebCertificateArn=$WEB_CERTIFICATE_ARN"
 )

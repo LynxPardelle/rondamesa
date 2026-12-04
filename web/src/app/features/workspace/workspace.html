@@ -18,11 +18,11 @@
       }
       @if (inviteLink()) {
         <label>Enlace de invitación<input readonly [value]="inviteLink()" (focus)="link.select()" #link></label>
-        <small>Comparte este enlace con los jugadores.</small>
+        <small>Envía este enlace a una sola persona. Vence en 15 minutos. Crea otra invitación para el siguiente jugador.</small>
       }
     </section>
     <div class="actions">
-      @if (isHostTable()) { <p>Clave de mesa <code>{{ state.sessionId }}</code></p> }
+      @if (isHostTable()) { <p>Guarda esta clave para retomar la mesa: <code>{{ state.sessionId }}</code></p> }
       <button class="quiet" (click)="leave()">Salir de la mesa</button>
       @if (isHostTable() && state.status !== 'closed') {
         <button class="quiet" [disabled]="busy()" (click)="change('close')">Cerrar mesa</button>
@@ -33,7 +33,7 @@
     <button class="secondary" (click)="leave()">Salir</button>
   } @else {
     <div class="intro">
-      <p class="role">Partidas de rol presenciales</p>
+      <p class="role">Beta · Partidas de rol presenciales</p>
       <h1>{{ joining() ? 'Tu lugar en la mesa.' : '¿De quién es el turno?' }}</h1>
       <p class="lead">{{ joining() ? 'El anfitrión te compartió una invitación. Entra para ver la ronda y el orden de juego.' : 'Lleva las rondas desde tu teléfono y comparte el orden de juego con toda la mesa.' }}</p>
     </div>
