@@ -1,13 +1,18 @@
 flowchart LR
-    H["Anfitrión con cuenta"] --> W["Angular móvil"]
-    P["Jugador invitado"] --> W
-    W -->|Disponible en la base| A["HTTP API GET /api/health"]
-    A --> L["Lambda Node.js 24"]
-    W -.->|Siguiente fase OIDC anfitrión| C["Cognito"]
-    W -.->|Ticket breve de un uso| J["Intercambio y membresía"]
-    W -.->|Fase futura autorizada| S["API Gateway WebSocket"]
-    S -.-> R["Lambda comandos y conexión"]
-    J -.-> D["DynamoDB de sesiones y tickets"]
-    R -.->|Versión y recibo atómicos| D
-    D -.->|Publicación posterior al commit| B["Distribución por versión"]
-    B -.-> S
+    H[Anfitrión] --> CDN[CloudFront]
+    J[Jugadores] --> CDN
+    CDN -->|HTML| SSR[Angular SSR en Lambda]
+    CDN -->|Archivos| A[S3 privado]
+    CDN -->|/api/*| HTTP[HTTP API]
+    H -->|OAuth PKCE| ID[Cognito]
+    ID -. JWT .-> HTTP
+    HTTP --> SAL[Salud]
+    HTTP --> S[Sesiones]
+    HTTP --> T[Turnos]
+    HTTP --> I[Admisión]
+    S & T & I --> D[DynamoDB por ambiente]
+    J & H -->|ticket| WS[API Gateway WebSocket]
+    WS --> C[Conexiones y recuperación]
+    C --> D
+    D -->|Stream| F[Difusión]
+    F --> WS

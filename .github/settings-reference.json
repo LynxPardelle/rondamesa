@@ -1,5 +1,5 @@
 {
-  "repository": "LynxPardelle/mesa-de-rol",
+  "repository": "LynxPardelle/rondamesa",
   "defaultBranch": "main",
   "environments": {
     "development": "development",
@@ -31,7 +31,7 @@
       "name": "ZooBeriah - promocion por metadatos",
       "target": "actions",
       "source_type": "Repository",
-      "source": "LynxPardelle/mesa-de-rol",
+      "source": "LynxPardelle/rondamesa",
       "enforcement": "active",
       "conditions": {
         "workflow_path": {
@@ -56,10 +56,10 @@
       "updated_at": "2026-11-19T13:12:47.148-06:00",
       "_links": {
         "self": {
-          "href": "https://api.github.com/repos/LynxPardelle/mesa-de-rol/actions/policies/16290"
+          "href": "https://api.github.com/repos/LynxPardelle/rondamesa/actions/policies/16290"
         },
         "html": {
-          "href": "https://github.com/LynxPardelle/mesa-de-rol/settings/actions/rules/16290"
+          "href": "https://github.com/LynxPardelle/rondamesa/settings/actions/rules/16290"
         }
       }
     },
@@ -68,7 +68,7 @@
       "name": "ZooBeriah - eventos de CI y entrega",
       "target": "actions",
       "source_type": "Repository",
-      "source": "LynxPardelle/mesa-de-rol",
+      "source": "LynxPardelle/rondamesa",
       "enforcement": "active",
       "conditions": {
         "workflow_path": {
@@ -95,10 +95,10 @@
       "updated_at": "2026-11-19T13:13:57.899-06:00",
       "_links": {
         "self": {
-          "href": "https://api.github.com/repos/LynxPardelle/mesa-de-rol/actions/policies/16295"
+          "href": "https://api.github.com/repos/LynxPardelle/rondamesa/actions/policies/16295"
         },
         "html": {
-          "href": "https://github.com/LynxPardelle/mesa-de-rol/settings/actions/rules/16295"
+          "href": "https://github.com/LynxPardelle/rondamesa/settings/actions/rules/16295"
         }
       }
     }

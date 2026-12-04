@@ -6,7 +6,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "mesa-de-rol": {
+    "rondamesa": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
@@ -31,7 +31,23 @@
             ],
             "styles": [
               "src/styles.scss"
-            ]
+            ],
+            "server": "src/main.server.ts",
+            "outputMode": "server",
+            "ssr": {
+              "entry": "src/server.ts",
+              "platform": "neutral"
+            },
+            "outputPath": "dist",
+            "security": {
+              "allowedHosts": [
+                "localhost",
+                "127.0.0.1",
+                "rondamesa.lynxpardelle.com",
+                "development-rondamesa.lynxpardelle.com",
+                "testing-rondamesa.lynxpardelle.com"
+              ]
+            }
           },
           "configurations": {
             "production": {
@@ -77,13 +93,13 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "mesa-de-rol:build:production"
+              "buildTarget": "rondamesa:build:production"
             },
             "development": {
-              "buildTarget": "mesa-de-rol:build:development"
+              "buildTarget": "rondamesa:build:development"
             },
             "testing": {
-              "buildTarget": "mesa-de-rol:build:testing"
+              "buildTarget": "rondamesa:build:testing"
             }
           },
           "defaultConfiguration": "development"
