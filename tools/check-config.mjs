@@ -13,6 +13,8 @@ export function validateEnvironments(environments){
   const value=environments[stage];
   if(value.branch!==branch||value.stage!==stage||value.samConfigEnv!==stage)throw new Error('Wrong mapping for '+stage);
   if(typeof value.stackName!=='string'||!value.stackName.endsWith('-'+stage)||stacks.has(value.stackName))throw new Error('Stacks must be isolated');
+  const expectedHost = (stage === 'production' ? '' : stage + '-') + 'rondamesa.lynxpardelle.com';
+  if (value.webDomainName !== expectedHost) throw new Error('Wrong domain for ' + stage);
   stacks.add(value.stackName);
  }
  return environments;

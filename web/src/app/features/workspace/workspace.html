@@ -1,0 +1,75 @@
+<header><div class="mast"><span class="seal" aria-hidden="true">R</span><span>RondaMesa</span></div>
+  @if (host()) { <button type="button" class="quiet" (click)="logout()">Cerrar sesión</button> }
+</header>
+<main>
+  @if (table(); as state) {
+    <div class="intro"><p class="role">{{ isHostTable() ? 'Mesa del anfitrión' : 'Mesa de jugador' }}</p>
+      <h1>{{ state.name }}</h1>
+      <p class="lead" aria-live="polite">{{ state.status === 'closed' ? 'Sesión cerrada' : connected() ? 'Conexión en vivo' : 'Conectando a la mesa…' }}</p>
+    </div>
+    <section class="board">
+      <div class="current" aria-live="polite"><p class="role">Ronda {{ state.round }}</p><h2>{{ state.turnOrder[state.activeIndex] }}</h2><p>Turno actual</p></div>
+      <ol class="order" aria-label="Orden de juego">@for (p of state.turnOrder; track p; let i = $index) {
+        <li [class.active]="i === state.activeIndex" [attr.aria-current]="i === state.activeIndex ? 'step' : null">{{ p }}</li>
+      }</ol>
+      @if (isHostTable() && state.status !== 'closed') {
+        <button [disabled]="busy()" (click)="change('turns')">Avanzar turno</button>
+        <button class="secondary" [disabled]="busy()" (click)="invite()">Crear invitación</button>
+      }
+      @if (inviteLink()) {
+        <label>Enlace de invitación<input readonly [value]="inviteLink()" (focus)="link.select()" #link></label>
+        <small>Comparte este enlace con los jugadores.</small>
+      }
+    </section>
+    <div class="actions">
+      @if (isHostTable()) { <p>Clave de mesa <code>{{ state.sessionId }}</code></p> }
+      <button class="quiet" (click)="leave()">Salir de la mesa</button>
+      @if (isHostTable() && state.status !== 'closed') {
+        <button class="quiet" [disabled]="busy()" (click)="change('close')">Cerrar mesa</button>
+      }
+    </div>
+  } @else if (waitingGuest()) {
+    <h1>Entrando a la mesa</h1><p aria-live="polite">Esperando el orden de turnos…</p>
+    <button class="secondary" (click)="leave()">Salir</button>
+  } @else {
+    <div class="intro">
+      <p class="role">Partidas de rol presenciales</p>
+      <h1>{{ joining() ? 'Tu lugar en la mesa.' : '¿De quién es el turno?' }}</h1>
+      <p class="lead">{{ joining() ? 'El anfitrión te compartió una invitación. Entra para ver la ronda y el orden de juego.' : 'Lleva las rondas desde tu teléfono y comparte el orden de juego con toda la mesa.' }}</p>
+    </div>
+    @if (joining()) {
+      <button [disabled]="busy() || !ready()" (click)="join()">Aceptar invitación</button>
+      <button class="quiet" (click)="leave()">Volver</button>
+    } @else {
+      <div class="columns"><section>
+        <h2>{{ host() ? 'Abrir una mesa' : 'Soy anfitrión' }}</h2>
+        @if (host()) {
+          <form (submit)="$event.preventDefault(); create(name.value,players.value)">
+            <label>Nombre de la mesa<input #name required maxlength="100" placeholder="La torre del norte"></label>
+            <label>Participantes, uno por línea<textarea #players required rows="4"></textarea></label>
+            <small>Al cerrar la mesa, su estado se conserva durante 90 días.</small>
+            <button [disabled]="busy()">Crear mesa</button>
+          </form>
+          <details><summary>Retomar una mesa</summary>
+            <form (submit)="$event.preventDefault(); reopen(id.value)">
+              <label>Clave de la mesa<input #id required></label><button class="secondary" [disabled]="busy()">Abrir</button>
+            </form>
+          </details>
+        } @else {
+          <p>Crea tu partida, invita al grupo y decide cuándo avanzar.</p>
+          <button [disabled]="busy() || !ready()" (click)="login()">Ingresar como anfitrión</button>
+        }
+      </section><section>
+        <h2>Tengo una invitación</h2><p>Entra gratis con el enlace que te compartieron.</p>
+        <form (submit)="$event.preventDefault(); join(link.value)">
+          <label>Invitación<input #link required autocomplete="off" placeholder="Pega tu enlace"></label>
+          <button class="secondary" [disabled]="busy() || !ready()">Entrar a la mesa</button>
+        </form>
+      </section></div>
+    }
+  }
+  @if (message()) { <p class="alert" role="alert">{{ message() }}</p> }
+</main>
+<footer><span>RondaMesa</span><button class="quiet" (click)="health.refresh()" [disabled]="health.loading()">
+  {{ health.loading() ? 'Comprobando conexión…' : health.health() ? 'Servicio disponible' : 'Comprobar servicio' }}
+</button>@if (health.error()) { <span role="status">{{ health.error() }}</span> }</footer>

@@ -1,4 +1,4 @@
-# ADR 0001 — Base serverless de Mesa de Rol
+# ADR 0001 — Fundación serverless de RondaMesa
 
 - **Fecha** 2026-11-19
 - **Estado** aceptado para la base local
@@ -10,6 +10,6 @@ Elegimos reglas puras y DynamoDB con versión, recibo idempotente y transacción
 
 Un servidor con sockets y memoria local simplificaría el prototipo de difusión pero necesita recuperar estado y coordinar instancias. La solución administrada requiere diseñar la conexión, persistencia y distribución como pasos separados. Un fallo de difusión se corrige leyendo el estado ya confirmado.
 
-La porción desplegable actual contiene salud pública y recursos de datos reservados. Los servicios de negocio deberán incorporar identidad y permisos al añadir sus rutas. El flujo de promoción enlaza `development → testing → main` con ambientes aislados. Los datos usan retención explícita y PITR, con costes que continúan tras eliminar el stack.
+En la revisión original del 19 de noviembre, la porción desplegable contenía salud pública y recursos de datos reservados. La arquitectura vigente incorpora Angular SSR en Lambda y los servicios de negocio descritos en el documento de arquitectura. El flujo de promoción enlaza `development → testing → main` con ambientes aislados. Los datos usan retención explícita y PITR, con costes que continúan tras eliminar el stack.
 
 [Arquitectura](../ARCHITECTURE.md) · [Plan](../../../plan/architecture-foundation-1.md)

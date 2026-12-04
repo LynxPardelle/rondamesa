@@ -1,4 +1,4 @@
-process.env.PRODUCT_SLUG ??= 'mesa-de-rol';
+process.env.PRODUCT_SLUG ??= 'rondamesa';
 import {createServer} from 'node:http';
 import {fileURLToPath} from 'node:url';
 import {handler} from './health/index.mjs';

@@ -2,9 +2,9 @@
 
 | Ambiente GitHub | Rama exacta | Stack |
 | --- | --- | --- |
-| development | development | mesa-de-rol-development |
-| testing | testing | mesa-de-rol-testing |
-| production | main | mesa-de-rol-production |
+| development | development | rondamesa-development |
+| testing | testing | rondamesa-testing |
+| production | main | rondamesa-production |
 
 El cambio entra en development. Se promueve por PR development → testing → main usando merge commits. Testing y main requieren zoo/ci y zoo/promotion/testing o zoo/promotion/production. Los tres carriles bloquean borrado y force push; no hay bypass configurado.
 
@@ -14,9 +14,9 @@ Se conserva el modelo de cero aprobaciones obligatorias de la primera ronda para
 
 ## Conexión AWS pendiente
 
-El deploy está desactivado por defecto: sólo se habilita con ENABLE_AWS_DEPLOY=true como variable de repositorio después de configurar y probar los ambientes. AWS_DEPLOY_ROLE_ARN y AWS_REGION son variables de cada GitHub Environment; no se almacenan claves AWS de larga duración. El rol debe aceptar OIDC aud=sts.amazonaws.com y sub=repo:LynxPardelle/mesa-de-rol:environment:<ambiente>, limitado a su stack y recursos.
+El deploy está desactivado por defecto: sólo se habilita con ENABLE_AWS_DEPLOY=true como variable de repositorio después de configurar y probar los ambientes. AWS_DEPLOY_ROLE_ARN y AWS_REGION son variables de cada GitHub Environment; no se almacenan claves AWS de larga duración. El rol debe aceptar OIDC aud=sts.amazonaws.com y sub=repo:LynxPardelle/rondamesa:environment:<ambiente>, limitado a su stack y recursos.
 
-El job de despliegue depende de CI, comprueba la rama y sólo despliega el backend. Comprueba el output HealthUrl y el ambiente devuelto. El artefacto Angular se guarda en Actions; su alojamiento web se completa en la siguiente fase. No se han provisionado cuentas, roles, dominios ni certificados.
+La entrega recupera el artefacto Angular del mismo commit y actualiza funciones, CloudFront y assets privados. Cada GitHub Environment configura AWS_REGION=us-east-1, AWS_DEPLOY_ROLE_ARN, WEB_HOSTED_ZONE_ID y WEB_CERTIFICATE_ARN. El certificado debe cubrir el host indicado en infra/environments.json. Los hosts son development-rondamesa.lynxpardelle.com, testing-rondamesa.lynxpardelle.com y rondamesa.lynxpardelle.com. SAM administra sus registros A y AAAA. La comprobación final exige HTML de Angular renderizado en servidor, JavaScript, salud del ambiente y rechazo de creación de sesión sin identidad.
 
 ## Verificación y reversión
 
