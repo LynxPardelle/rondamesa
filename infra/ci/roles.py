@@ -60,7 +60,7 @@ def build(stage, account, prefix, zone, bucket, inventory):
                allow("UseSamTransform","cloudformation:CreateChangeSet",transform)]
     def physical(type_name):
         return [value for key,value in inventory.items() if key.startswith(type_name + ":")]
-    lambda_arns = [arn("lambda","function/"+f) for f in physical("AWS::Lambda::Function")]
+    lambda_arns = [arn("lambda","function:"+f) for f in physical("AWS::Lambda::Function")]
     roles = [iam("role/"+role) for role in physical("AWS::IAM::Role")]
     if lambda_arns:
         service.append(allow("UpdateFunctions", [
@@ -72,7 +72,8 @@ def build(stage, account, prefix, zone, bucket, inventory):
             allow("ReadRuntimeRoles",["iam:GetRole","iam:GetRolePolicy","iam:ListRolePolicies","iam:ListAttachedRolePolicies","iam:ListRoleTags"],roles),
             allow("PassRuntimeToLambda","iam:PassRole",roles,{"StringEquals":{"iam:PassedToService":"lambda.amazonaws.com"}}),
             allow("KeepRuntimeBoundary","iam:PutRolePermissionsBoundary",roles,{"ArnEquals":{"iam:PermissionsBoundary":boundary}}),
-            allow("UpdateInlineRuntimePolicies",["iam:PutRolePolicy","iam:DeleteRolePolicy"],roles),
+            allow("UpdateInlineRuntimePolicies",["iam:PutRolePolicy","iam:DeleteRolePolicy"],roles,
+                  {"ArnEquals":{"iam:PermissionsBoundary":boundary}}),
         ])
     if physical("AWS::Lambda::EventSourceMapping"):
         service.append(allow("UpdateStreamMapping",["lambda:GetEventSourceMapping","lambda:UpdateEventSourceMapping","lambda:ListTags"],

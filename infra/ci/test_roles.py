@@ -41,6 +41,8 @@ class DeliveryPolicy(unittest.TestCase):
         cap=res["RuntimeBoundary"]["Properties"]["PolicyDocument"]["Statement"]
         self.assertEqual([p["Action"] for p in cap if p["Resource"]=="*"],[["dynamodb:ListStreams"]])
         self.assertFalse(any(p["Resource"]=="*" for p in policies))
+        function_access=next(p for p in policies if p["Sid"]=="UpdateFunctions")
+        self.assertEqual(function_access["Resource"],[f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:rondamesa-testing-Sessions-123"])
         self.assertIn("socket123/testing/POST/@connections/*", json.dumps(cap))
 
     def test_foreign_oidc_subject_is_rejected(self):

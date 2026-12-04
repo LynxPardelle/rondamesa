@@ -105,6 +105,17 @@ def configure(stage, apply):
             path.write_text(json.dumps(template,separators=(",",":")),encoding="utf-8")
             for entry in template["Resources"].values():
                 properties = entry["Properties"]
+                documents=[p["PolicyDocument"] for p in properties.get("Policies",[])]
+                if "PolicyDocument" in properties:
+                    documents.append(properties["PolicyDocument"])
+                for policy in documents:
+                    policy_path=Path(directory)/"permission-policy.json"
+                    policy_path.write_text(json.dumps(policy),encoding="utf-8")
+                    findings=json.loads(aws("accessanalyzer","validate-policy","--policy-type","IDENTITY_POLICY",
+                                            "--policy-document","file://"+str(policy_path)))["findings"]
+                    errors=[p["findingDetails"] for p in findings if p["findingType"] in ["ERROR","SECURITY_WARNING"]]
+                    if errors:
+                        raise ValueError("IAM policy validation: "+" / ".join(errors))
                 for p in properties.get("Policies",[]):
                     n = len(json.dumps(p["PolicyDocument"],separators=(",",":")))
                     if n>10240:
