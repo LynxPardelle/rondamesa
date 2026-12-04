@@ -69,7 +69,11 @@ class DeliveryPolicy(unittest.TestCase):
         self.assertEqual([p["Action"] for p in cap if p["Resource"] == "*"], [["dynamodb:ListStreams"]])
         for p in policies:
             if p["Resource"] == "*":
-                self.assertEqual(p["Action"], "logs:DescribeLogGroups")
+                if p["Sid"] == "EnableApiAccessLogDelivery":
+                    self.assertEqual(set(p["Action"]), {"logs:CreateLogDelivery","logs:ListLogDeliveries",
+                                                         "logs:GetLogDelivery","logs:UpdateLogDelivery"})
+                else:
+                    self.assertEqual(p["Action"], "logs:DescribeLogGroups")
                 self.assertEqual(p["Condition"], {"StringEquals": {"aws:RequestedRegion": REGION}})
         function_access = next(p for p in policies if p["Sid"] == "UpdateFunctions")
         self.assertEqual(

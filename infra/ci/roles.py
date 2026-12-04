@@ -340,6 +340,15 @@ def build(stage, account, prefix, zone, bucket, inventory):
                 # CloudFormation resolves AWS::Logs::LogGroup.Arn with DescribeLogGroups.
                 # This list operation supports no per-group ARN; it cannot read log events.
                 allow("ResolveLogGroupArn", "logs:DescribeLogGroups", "*", region_only),
+                # Observed when API Gateway applied the stage's existing access-log settings.
+                # These delivery permissions are not standalone APIs and have no resource ARN.
+                allow(
+                    "EnableApiAccessLogDelivery",
+                    ["logs:CreateLogDelivery", "logs:ListLogDeliveries", "logs:GetLogDelivery",
+                     "logs:UpdateLogDelivery"],
+                    "*",
+                    region_only,
+                ),
                 allow(
                     "UpdateRetention",
                     ["logs:PutRetentionPolicy", "logs:ListTagsForResource", "logs:ListTagsLogGroup"],
