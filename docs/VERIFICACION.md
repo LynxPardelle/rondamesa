@@ -1,4 +1,12 @@
-# Verificación de la base
+# Verificación de RondaMesa
+
+## 3 de diciembre de 2026
+
+En Windows con Node.js 24, pasaron las 19 pruebas del backend y las herramientas con DynamoDB Local 3.3.0 en loopback. Ninguna se omitió. Se comprobó un ganador entre dos avances concurrentes, el recibo original en una repetición autorizada, un solo consumo por invitación y ticket, la recuperación de un invitado y el cierre de la mesa. Un cambio transaccional produjo un evento de DynamoDB Streams Local. El destino que representa la conexión del jugador fue sustituido por una captura local.
+
+El frontend produjo los paquetes de navegador y Lambda. La invocación local del handler devolvió HTML de Angular renderizado. Dos contextos móviles de Chromium comprobaron creación, invitación, reintento y reconexión con identidades y respuestas de prueba. Se validó la plantilla integrada con cfn-lint en us-east-1. La aceptación en AWS requiere el login de Cognito, distribución HTTPS con DNS, conexiones WebSocket y restauración en testing. El plan conserva esos criterios abiertos.
+
+## Preparación original con el nombre Mesa de Rol
 
 Fecha: 2026-11-19.
 

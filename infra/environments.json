@@ -3,18 +3,21 @@
     "branch": "development",
     "stage": "development",
     "samConfigEnv": "development",
-    "stackName": "mesa-de-rol-development"
+    "stackName": "rondamesa-development",
+    "webDomainName": "development-rondamesa.lynxpardelle.com"
   },
   "testing": {
     "branch": "testing",
     "stage": "testing",
     "samConfigEnv": "testing",
-    "stackName": "mesa-de-rol-testing"
+    "stackName": "rondamesa-testing",
+    "webDomainName": "testing-rondamesa.lynxpardelle.com"
   },
   "production": {
     "branch": "main",
     "stage": "production",
     "samConfigEnv": "production",
-    "stackName": "mesa-de-rol-production"
+    "stackName": "rondamesa-production",
+    "webDomainName": "rondamesa.lynxpardelle.com"
   }
 }

@@ -1,4 +1,4 @@
-# Instrucciones de Mesa de Rol
+# Instrucciones de RondaMesa
 
 El producto usa módulos Node.js 24 para salud y dominio y una consola Angular standalone. La infraestructura AWS SAM se mantiene en `infra/`. La documentación del comportamiento está en [docs/PRODUCTO.md](docs/PRODUCTO.md) y el plan en [plan/architecture-foundation-1.md](plan/architecture-foundation-1.md).
 

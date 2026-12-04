@@ -1,5 +1,5 @@
 {
-  "name": "mesa-de-rol",
+  "name": "rondamesa",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -7,7 +7,7 @@
     "node": ">=24.15.0 <25"
   },
   "scripts": {
-    "test": "node --test services/health/index.test.mjs services/domain/*.test.mjs tools/*.test.mjs",
+    "test": "node --test services/*/*.test.mjs tools/*.test.mjs",
     "check:config": "node tools/check-config.mjs",
     "test:web": "npm --prefix web test -- --watch=false",
     "build:web": "npm --prefix web run build",
