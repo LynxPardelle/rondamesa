@@ -67,7 +67,10 @@ class DeliveryPolicy(unittest.TestCase):
             self.assertEqual(p["Resource"], ["arn:aws:iam::" + ACCOUNT + ":role/" + role])
         cap = res["RuntimeBoundary"]["Properties"]["PolicyDocument"]["Statement"]
         self.assertEqual([p["Action"] for p in cap if p["Resource"] == "*"], [["dynamodb:ListStreams"]])
-        self.assertFalse(any(p["Resource"] == "*" for p in policies))
+        for p in policies:
+            if p["Resource"] == "*":
+                self.assertEqual(p["Action"], "logs:DescribeLogGroups")
+                self.assertEqual(p["Condition"], {"StringEquals": {"aws:RequestedRegion": REGION}})
         function_access = next(p for p in policies if p["Sid"] == "UpdateFunctions")
         self.assertEqual(
             function_access["Resource"],

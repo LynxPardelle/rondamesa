@@ -101,7 +101,7 @@ async function restoreAcceptance() {
   );
   const pk = 'SESSION#' + run;
   let seeded = false;
-  let restoring = false;
+  let restoredTableId;
   try {
     await store.create(
       {
@@ -132,7 +132,7 @@ async function restoreAcceptance() {
       'Restoring testing fixture',
       JSON.stringify({ point: point.toISOString(), target }),
     );
-    await client.send(
+    const restoredTable = await client.send(
       new sdk.RestoreTableToPointInTimeCommand({
         SourceTableArn: source.TableArn,
         TargetTableName: target,
@@ -140,7 +140,19 @@ async function restoreAcceptance() {
         BillingModeOverride: 'PAY_PER_REQUEST',
       }),
     );
-    restoring = true;
+    // RestoreSummary is transient. DynamoDB drops it from DescribeTable once ACTIVE.
+    const issued = restoredTable.TableDescription;
+    assert.equal(issued.TableName, target);
+    restoredTableId =
+      issued.TableId ??
+      (
+        await client.send(
+          new sdk.DescribeTableCommand({
+            TableName: target,
+          }),
+        )
+      ).Table.TableId;
+    assert.ok(restoredTableId && restoredTableId !== source.TableId);
     await sdk.waitUntilTableExists(
       { client, maxWaitTime: 7200, minDelay: 15, maxDelay: 30 },
       { TableName: target },
@@ -165,7 +177,7 @@ async function restoreAcceptance() {
     );
   } finally {
     try {
-      if (restoring) {
+      if (restoredTableId) {
         await sdk.waitUntilTableExists(
           { client, maxWaitTime: 7200 },
           { TableName: target },
@@ -173,10 +185,7 @@ async function restoreAcceptance() {
         const description = (
           await client.send(new sdk.DescribeTableCommand({ TableName: target }))
         ).Table;
-        assert.equal(
-          description.RestoreSummary?.SourceTableArn,
-          source.TableArn,
-        );
+        assert.equal(description.TableId, restoredTableId);
         assert.equal(description.TableName, target);
         await client.send(new sdk.DeleteTableCommand({ TableName: target }));
         await sdk.waitUntilTableNotExists(

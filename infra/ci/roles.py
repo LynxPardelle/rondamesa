@@ -337,6 +337,9 @@ def build(stage, account, prefix, zone, bucket, inventory):
         host = ("rondamesa" if stage == "production" else stage + "-rondamesa") + ".lynxpardelle.com"
         service.extend(
             [
+                # CloudFormation resolves AWS::Logs::LogGroup.Arn with DescribeLogGroups.
+                # This list operation supports no per-group ARN; it cannot read log events.
+                allow("ResolveLogGroupArn", "logs:DescribeLogGroups", "*", region_only),
                 allow(
                     "UpdateRetention",
                     ["logs:PutRetentionPolicy", "logs:ListTagsForResource", "logs:ListTagsLogGroup"],

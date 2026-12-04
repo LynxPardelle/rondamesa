@@ -55,7 +55,7 @@ El dominio previsto para producción es rondamesa.lynxpardelle.com. Una Lambda p
 | --- | --- | --- | --- |
 | TASK-008 | Añadir WebSocket y handlers de conexión, comando y desconexión en `infra/template.yaml` y `services/socket/`. Autorizar conexión y volver a validar la membresía por comando. | Comprobado con conexiones WebSocket en AWS testing | 2026-12-03 |
 | TASK-009 | Implementar difusión posterior al commit y recuperación por versión en `services/socket/` y la consola. Probar duplicados, salto de eventos y desconexión después del commit. | Difusión y recuperación comprobadas con navegadores en AWS testing | 2026-12-03 |
-| TASK-010 | Completar AC-01 a AC-07 con un anfitrión y varios móviles. Verificar cierre, retención y restauración de la sesión en testing, junto con límites de uso y el recorrido comercial del anfitrión. | Pendiente | — |
+| TASK-010 | Completar AC-01 a AC-07 con un anfitrión y varios móviles. Verificar cierre, retención y restauración de la sesión en testing, junto con límites de uso y el recorrido comercial del anfitrión. | Recorrido técnico, concurrencia y restauración PITR probados en AWS testing. Pendiente el piloto con usuarios y validación comercial. | 2026-12-03 |
 
 ### Entrega del frontend y aceptación
 
@@ -65,7 +65,7 @@ El dominio previsto para producción es rondamesa.lynxpardelle.com. Una Lambda p
 | TASK-012 | Entregar por CI los artefactos del mismo commit, definir alias HTTPS por ambiente y verificar SSR, assets, salud y rechazo anónimo. | Implementado en configuración. Publicación DNS y prueba pública pendientes. |
 | TASK-013 | Realizar el piloto con anfitrión y varios jugadores, medir el uso y validar la disposición a pagar. | Pendiente de piloto. |
 
-Las pruebas con DynamoDB Local cubren la operación transaccional del adaptador. La aceptación en testing requiere el servicio de AWS, tokens de Cognito y conexiones reales de API Gateway. TASK-010 conserva la verificación de cierre, restauración y retención con un fixture en testing.
+La [aceptación en AWS testing](../docs/aceptacion-testing.md) incluye dos anfitriones, un jugador, colisiones de comandos y tickets, cierre y restauración. Se comprobó el turno restaurado y el recibo original. TASK-013 recoge la validación con una mesa real de clientes.
 
 ## 3. Alternatives
 
