@@ -12,7 +12,7 @@ tags: [architecture, serverless, product]
 
 ![Estado en curso](https://img.shields.io/badge/status-in_progress-yellow)
 
-El dominio previsto para producción es rondamesa.lynxpardelle.com. Una Lambda propia renderiza Angular. CloudFront enruta el HTML al frontend, los archivos estáticos a S3 privado y /api/* al HTTP API. Sesiones, Turnos, Admisión y Tiempo real se implementan con Lambdas separadas y DynamoDB por ambiente. El recorrido comercial está descrito en [docs/PRODUCTO.md](../docs/PRODUCTO.md). Cada fase incorpora una porción observable del producto.
+La beta pública se encuentra en [rondamesa.lynxpardelle.com](https://rondamesa.lynxpardelle.com/). Una Lambda propia renderiza Angular. CloudFront enruta el HTML al frontend, los archivos estáticos a S3 privado y /api/* al HTTP API. Sesiones, Turnos, Admisión y Tiempo real se implementan con Lambdas separadas y DynamoDB por ambiente. El recorrido comercial está descrito en [docs/PRODUCTO.md](../docs/PRODUCTO.md).
 
 ## 1. Requirements & Constraints
 
@@ -61,8 +61,8 @@ El dominio previsto para producción es rondamesa.lynxpardelle.com. Una Lambda p
 
 | Tarea | Resultado esperado | Estado al 2026-12-03 |
 | --- | --- | --- |
-| TASK-011 | Renderizar Angular por petición en Lambda, hidratar la página y servir assets privados mediante CloudFront OAC. | Renderizado, hidratación y archivos verificados bajo el dominio de testing. |
-| TASK-012 | Entregar por CI los artefactos del mismo commit, definir alias HTTPS por ambiente y verificar SSR, assets, salud y rechazo anónimo. | Implementado en configuración. Publicación DNS y prueba pública pendientes. |
+| TASK-011 | Renderizar Angular por petición en Lambda, hidratar la página y servir assets privados mediante CloudFront OAC. | Renderizado, hidratación y archivos verificados en testing y producción. |
+| TASK-012 | Entregar por CI los artefactos del mismo commit, definir alias HTTPS por ambiente y verificar SSR, assets, salud y rechazo anónimo. | Los tres dominios superaron la prueba HTTPS. La primera publicación usó el artefacto de CI y un operador creó los stacks. Las actualizaciones por OIDC quedan registradas en el historial de Actions de cada rama. |
 | TASK-013 | Realizar el piloto con anfitrión y varios jugadores, medir el uso y validar la disposición a pagar. | Pendiente de piloto. |
 
 La [aceptación en AWS testing](../docs/aceptacion-testing.md) incluye dos anfitriones, un jugador, colisiones de comandos y tickets, cierre y restauración. Se comprobó el turno restaurado y el recibo original. TASK-013 recoge la validación con una mesa real de clientes.
