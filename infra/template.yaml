@@ -2,6 +2,10 @@ AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
 Description: RondaMesa - Angular SSR and cloud microservices for live tabletop sessions.
 
+Globals:
+  Function:
+    PermissionsBoundary: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/rondamesa-runtime-${Stage}'
+
 Parameters:
   WebDomainName:
     Type: String
@@ -332,6 +336,9 @@ Resources:
     Type: AWS::Serverless::HttpApi
     Properties:
       StageName: '$default'
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 50
+        ThrottlingRateLimit: 25
       Auth:
         Authorizers:
           HostAuthorizer:
@@ -360,6 +367,7 @@ Resources:
   HealthRole:
     Type: AWS::IAM::Role
     Properties:
+      PermissionsBoundary: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/rondamesa-runtime-${Stage}'
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:

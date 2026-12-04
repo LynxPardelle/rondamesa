@@ -12,7 +12,7 @@ tags: [architecture, serverless, product]
 
 ![Estado en curso](https://img.shields.io/badge/status-in_progress-yellow)
 
-El dominio previsto para producción es rondamesa.lynxpardelle.com. Una Lambda propia renderiza Angular. CloudFront enruta el HTML al frontend, los archivos estáticos a S3 privado y /api/* al HTTP API. Sesiones, Turnos, Admisión y Tiempo real se implementan con Lambdas separadas y DynamoDB por ambiente. El recorrido comercial está descrito en [docs/PRODUCTO.md](../docs/PRODUCTO.md). Cada fase incorpora una porción observable del producto.
+La beta pública se encuentra en [rondamesa.lynxpardelle.com](https://rondamesa.lynxpardelle.com/). Una Lambda propia renderiza Angular. CloudFront enruta el HTML al frontend, los archivos estáticos a S3 privado y /api/* al HTTP API. Sesiones, Turnos, Admisión y Tiempo real se implementan con Lambdas separadas y DynamoDB por ambiente. El recorrido comercial está descrito en [docs/PRODUCTO.md](../docs/PRODUCTO.md).
 
 ## 1. Requirements & Constraints
 
@@ -43,9 +43,9 @@ El dominio previsto para producción es rondamesa.lynxpardelle.com. Una Lambda p
 
 | Task | Description | Completed | Date |
 | --- | --- | --- | --- |
-| TASK-005 | Añadir identidad de anfitrión con Cognito y crear una sesión mediante una ruta protegida en `services/sessions/`. Comprobar que otra identidad carece de acceso a esa mesa. | Implementado. Falta login Cognito en el ambiente | 2026-12-03 |
-| TASK-006 | Implementar transacción de avance y recibo en `services/turns/`. Ejecutar dos comandos simultáneos sobre la misma versión en testing y verificar un ganador. | Probado con DynamoDB Local. Falta concurrencia en testing | 2026-12-03 |
-| TASK-007 | Crear y canjear invitaciones limitadas y tickets de un uso en `services/join/`. Verificar caducidad lógica y dos canjes simultáneos con un único ganador. | Implementado y probado con DynamoDB Local | 2026-12-03 |
+| TASK-005 | Añadir identidad de anfitrión con Cognito y crear una sesión mediante una ruta protegida en `services/sessions/`. Comprobar que otra identidad carece de acceso a esa mesa. | Comprobado con Cognito y dos anfitriones en AWS testing | 2026-12-03 |
+| TASK-006 | Implementar transacción de avance y recibo en `services/turns/`. Ejecutar dos comandos simultáneos sobre la misma versión en testing y verificar un ganador. | Comprobado en AWS testing: un avance y un conflicto | 2026-12-03 |
+| TASK-007 | Crear y canjear invitaciones limitadas y tickets de un uso en `services/join/`. Verificar caducidad lógica y dos canjes simultáneos con un único ganador. | Comprobado en AWS testing: un solo canje y un solo consumo del ticket | 2026-12-03 |
 
 ### Implementation Phase 3
 
@@ -53,19 +53,19 @@ El dominio previsto para producción es rondamesa.lynxpardelle.com. Una Lambda p
 
 | Task | Description | Completed | Date |
 | --- | --- | --- | --- |
-| TASK-008 | Añadir WebSocket y handlers de conexión, comando y desconexión en `infra/template.yaml` y `services/socket/`. Autorizar conexión y volver a validar la membresía por comando. | Implementado. Falta conexión desplegada | 2026-12-03 |
-| TASK-009 | Implementar difusión posterior al commit y recuperación por versión en `services/socket/` y la consola. Probar duplicados, salto de eventos y desconexión después del commit. | Implementado. Falta verificar difusión en AWS | 2026-12-03 |
-| TASK-010 | Completar AC-01 a AC-07 con un anfitrión y varios móviles. Verificar cierre, retención y restauración de la sesión en testing, junto con límites de uso y el recorrido comercial del anfitrión. | Pendiente | — |
+| TASK-008 | Añadir WebSocket y handlers de conexión, comando y desconexión en `infra/template.yaml` y `services/socket/`. Autorizar conexión y volver a validar la membresía por comando. | Comprobado con conexiones WebSocket en AWS testing | 2026-12-03 |
+| TASK-009 | Implementar difusión posterior al commit y recuperación por versión en `services/socket/` y la consola. Probar duplicados, salto de eventos y desconexión después del commit. | Difusión y recuperación comprobadas con navegadores en AWS testing | 2026-12-03 |
+| TASK-010 | Completar AC-01 a AC-07 con un anfitrión y varios móviles. Verificar cierre, retención y restauración de la sesión en testing, junto con límites de uso y el recorrido comercial del anfitrión. | Recorrido técnico, concurrencia y restauración PITR probados en AWS testing. Pendiente el piloto con usuarios y validación comercial. | 2026-12-03 |
 
 ### Entrega del frontend y aceptación
 
 | Tarea | Resultado esperado | Estado al 2026-12-03 |
 | --- | --- | --- |
-| TASK-011 | Renderizar Angular por petición en Lambda, hidratar la página y servir assets privados mediante CloudFront OAC. | Implementado en web e infra. |
-| TASK-012 | Entregar por CI los artefactos del mismo commit, definir alias HTTPS por ambiente y verificar SSR, assets, salud y rechazo anónimo. | Implementado en configuración. Publicación DNS y prueba pública pendientes. |
+| TASK-011 | Renderizar Angular por petición en Lambda, hidratar la página y servir assets privados mediante CloudFront OAC. | Renderizado, hidratación y archivos verificados en testing y producción. |
+| TASK-012 | Entregar por CI los artefactos del mismo commit, definir alias HTTPS por ambiente y verificar SSR, assets, salud y rechazo anónimo. | Los tres dominios superaron la prueba HTTPS. La primera publicación usó el artefacto de CI y un operador creó los stacks. Las actualizaciones por OIDC quedan registradas en el historial de Actions de cada rama. |
 | TASK-013 | Realizar el piloto con anfitrión y varios jugadores, medir el uso y validar la disposición a pagar. | Pendiente de piloto. |
 
-Las pruebas con DynamoDB Local cubren la operación transaccional del adaptador. La aceptación en testing requiere el servicio de AWS, tokens de Cognito y conexiones reales de API Gateway. TASK-010 conserva la verificación de cierre, restauración y retención con un fixture en testing.
+La [aceptación en AWS testing](../docs/aceptacion-testing.md) incluye dos anfitriones, un jugador, colisiones de comandos y tickets, cierre y restauración. Se comprobó el turno restaurado y el recibo original. TASK-013 recoge la validación con una mesa real de clientes.
 
 ## 3. Alternatives
 

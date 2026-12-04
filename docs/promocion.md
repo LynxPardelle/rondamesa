@@ -12,9 +12,11 @@ El control de origen usa pull_request_target de metadatos exclusivamente, sin ch
 
 Se conserva el modelo de cero aprobaciones obligatorias de la primera ronda para que un propietario individual pueda promover. Estas reglas exigen PR, origen y pruebas; no acreditan revisión humana independiente. El administrador puede modificar las reglas. development admite integración directa y PR desde feature.
 
-## Conexión AWS pendiente
+## Entrega a AWS
 
-El deploy está desactivado por defecto: sólo se habilita con ENABLE_AWS_DEPLOY=true como variable de repositorio después de configurar y probar los ambientes. AWS_DEPLOY_ROLE_ARN y AWS_REGION son variables de cada GitHub Environment; no se almacenan claves AWS de larga duración. El rol debe aceptar OIDC aud=sts.amazonaws.com y sub=repo:LynxPardelle/rondamesa:environment:<ambiente>, limitado a su stack y recursos.
+El interruptor del repositorio `ENABLE_AWS_DEPLOY=true` habilita entregas después de CI. El rol de GitHub usa OIDC con audiencia STS y el sujeto inmutable del repositorio y ambiente. Sólo puede delegar en el rol de CloudFormation de ese ambiente. El primer stack se crea como operador y después se incorporan sus identificadores físicos a la política de actualizaciones. Cada rol Lambda tiene un límite de permisos del ambiente. Ver [preparación y reconciliación de IAM](../infra/ci/README.md).
+
+Además de las variables de región, certificado y zona, cada Environment define `AWS_DEPLOY_ROLE_ARN`, `AWS_CFN_ROLE_ARN` y `SAM_ARTIFACT_BUCKET`. Los paquetes de cada ambiente se guardan en el prefijo `rondamesa/<ambiente>/`.
 
 La entrega recupera el artefacto Angular del mismo commit y actualiza funciones, CloudFront y assets privados. Cada GitHub Environment configura AWS_REGION=us-east-1, AWS_DEPLOY_ROLE_ARN, WEB_HOSTED_ZONE_ID y WEB_CERTIFICATE_ARN. El certificado debe cubrir el host indicado en infra/environments.json. Los hosts son development-rondamesa.lynxpardelle.com, testing-rondamesa.lynxpardelle.com y rondamesa.lynxpardelle.com. SAM administra sus registros A y AAAA. La comprobación final exige HTML de Angular renderizado en servidor, JavaScript, salud del ambiente y rechazo de creación de sesión sin identidad.
 

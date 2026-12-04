@@ -2,7 +2,6 @@ version = 0.1
 
 [development.deploy.parameters]
 stack_name = "rondamesa-development"
-resolve_s3 = true
 capabilities = "CAPABILITY_IAM"
 confirm_changeset = true
 fail_on_empty_changeset = false
@@ -10,7 +9,6 @@ parameter_overrides = "Stage=development WebDomainName=development-rondamesa.lyn
 
 [testing.deploy.parameters]
 stack_name = "rondamesa-testing"
-resolve_s3 = true
 capabilities = "CAPABILITY_IAM"
 confirm_changeset = true
 fail_on_empty_changeset = false
@@ -18,7 +16,6 @@ parameter_overrides = "Stage=testing WebDomainName=testing-rondamesa.lynxpardell
 
 [production.deploy.parameters]
 stack_name = "rondamesa-production"
-resolve_s3 = true
 capabilities = "CAPABILITY_IAM"
 confirm_changeset = true
 fail_on_empty_changeset = false
