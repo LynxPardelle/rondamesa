@@ -1,8 +1,22 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: mesa-de-rol health and isolated data foundation.
+Description: RondaMesa - Angular SSR and cloud microservices for live tabletop sessions.
 
 Parameters:
+  WebDomainName:
+    Type: String
+    AllowedValues:
+    - development-rondamesa.lynxpardelle.com
+    - testing-rondamesa.lynxpardelle.com
+    - rondamesa.lynxpardelle.com
+  WebHostedZoneId:
+    Type: String
+    Default: ''
+    Description: Route 53 hosted zone id for DNS records and ACM validation in us-east-1.
+  WebCertificateArn:
+    Type: String
+    Default: ''
+    Description: Optional existing ACM certificate ARN in us-east-1.
   Stage:
     Type: String
     Default: development
@@ -12,18 +26,324 @@ Parameters:
       - production
 
 Conditions:
+  HasWebZone:
+    Fn::Not:
+    - Fn::Equals:
+      - Ref: WebHostedZoneId
+      - ''
+  HasWebCertificate:
+    Fn::Not:
+    - Fn::Equals:
+      - Ref: WebCertificateArn
+      - ''
+  CreateWebCertificate:
+    Fn::And:
+    - Condition: HasWebZone
+    - Fn::Not:
+      - Condition: HasWebCertificate
+  UseWebDomain:
+    Fn::Or:
+    - Condition: HasWebZone
+    - Condition: HasWebCertificate
+  IsDevelopment: !Equals [!Ref Stage, development]
   IsProduction: !Equals [!Ref Stage, production]
 
 Resources:
+  WebTlsCertificate:
+    Type: AWS::CertificateManager::Certificate
+    Condition: CreateWebCertificate
+    Properties:
+      DomainName:
+        Ref: WebDomainName
+      ValidationMethod: DNS
+      DomainValidationOptions:
+      - DomainName:
+          Ref: WebDomainName
+        HostedZoneId:
+          Ref: WebHostedZoneId
+  FrontendAssetsBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+        - ServerSideEncryptionByDefault:
+            SSEAlgorithm: AES256
+      OwnershipControls:
+        Rules:
+        - ObjectOwnership: BucketOwnerEnforced
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+  FrontendLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: 14
+  FrontendFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../web/dist/lambda/
+      Handler: index.handler
+      Runtime: nodejs24.x
+      Architectures:
+      - arm64
+      Timeout: 15
+      MemorySize: 512
+      FunctionUrlConfig:
+        AuthType: AWS_IAM
+      LoggingConfig:
+        LogFormat: JSON
+        LogGroup:
+          Ref: FrontendLogGroup
+      Environment:
+        Variables:
+          PUBLIC_ORIGIN:
+            Fn::Sub: https://${WebDomainName}
+          COGNITO_DOMAIN:
+            Fn::Sub: https://${HostUserPoolDomain}.auth.${AWS::Region}.amazoncognito.com
+          COGNITO_CLIENT_ID:
+            Ref: HostUserPoolClient
+          WEBSOCKET_URL:
+            Fn::Sub: wss://${SessionSocket}.execute-api.${AWS::Region}.${AWS::URLSuffix}/${Stage}
+  FrontendOac:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name:
+          Fn::Sub: rondamesa-${Stage}-lambda
+        OriginAccessControlOriginType: lambda
+        SigningBehavior: always
+        SigningProtocol: sigv4
+  AssetsOac:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name:
+          Fn::Sub: rondamesa-${Stage}-s3
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+  FrontendDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        IPV6Enabled: true
+        HttpVersion: http2and3
+        PriceClass: PriceClass_100
+        Aliases:
+          Fn::If:
+          - UseWebDomain
+          - - Ref: WebDomainName
+          - Ref: AWS::NoValue
+        ViewerCertificate:
+          Fn::If:
+          - UseWebDomain
+          - AcmCertificateArn:
+              Fn::If:
+              - HasWebCertificate
+              - Ref: WebCertificateArn
+              - Ref: WebTlsCertificate
+            SslSupportMethod: sni-only
+            MinimumProtocolVersion: TLSv1.2_2021
+          - CloudFrontDefaultCertificate: true
+        Origins:
+        - Id: ssr
+          DomainName:
+            Fn::Select:
+            - 2
+            - Fn::Split:
+              - /
+              - Fn::GetAtt:
+                - FrontendFunctionUrl
+                - FunctionUrl
+          OriginAccessControlId:
+            Ref: FrontendOac
+          CustomOriginConfig:
+            OriginProtocolPolicy: https-only
+            OriginSSLProtocols:
+            - TLSv1.2
+        - Id: assets
+          DomainName:
+            Fn::GetAtt:
+            - FrontendAssetsBucket
+            - RegionalDomainName
+          OriginAccessControlId:
+            Ref: AssetsOac
+          S3OriginConfig:
+            OriginAccessIdentity: ''
+        - Id: api
+          DomainName:
+            Fn::Sub: ${ProductApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}
+          CustomOriginConfig:
+            OriginProtocolPolicy: https-only
+            OriginSSLProtocols:
+            - TLSv1.2
+        DefaultCacheBehavior:
+          ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          AllowedMethods:
+          - GET
+          - HEAD
+          - OPTIONS
+          CachedMethods:
+          - GET
+          - HEAD
+          TargetOriginId: ssr
+          CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+        CacheBehaviors:
+        - ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          AllowedMethods:
+          - GET
+          - HEAD
+          - OPTIONS
+          - PUT
+          - POST
+          - PATCH
+          - DELETE
+          CachedMethods:
+          - GET
+          - HEAD
+          PathPattern: /api/*
+          TargetOriginId: api
+          CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+          OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac
+        - ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          AllowedMethods:
+          - GET
+          - HEAD
+          - OPTIONS
+          CachedMethods:
+          - GET
+          - HEAD
+          TargetOriginId: assets
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+          PathPattern: '*.js'
+        - ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          AllowedMethods:
+          - GET
+          - HEAD
+          - OPTIONS
+          CachedMethods:
+          - GET
+          - HEAD
+          TargetOriginId: assets
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+          PathPattern: '*.css'
+        - ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          AllowedMethods:
+          - GET
+          - HEAD
+          - OPTIONS
+          CachedMethods:
+          - GET
+          - HEAD
+          TargetOriginId: assets
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+          PathPattern: /media/*
+        - ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          AllowedMethods:
+          - GET
+          - HEAD
+          - OPTIONS
+          CachedMethods:
+          - GET
+          - HEAD
+          TargetOriginId: assets
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+          PathPattern: /favicon.ico
+  FrontendUrlPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName:
+        Ref: FrontendFunction
+      Action: lambda:InvokeFunctionUrl
+      Principal: cloudfront.amazonaws.com
+      FunctionUrlAuthType: AWS_IAM
+      SourceArn:
+        Fn::Sub: arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${FrontendDistribution}
+  FrontendInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName:
+        Ref: FrontendFunction
+      Action: lambda:InvokeFunction
+      Principal: cloudfront.amazonaws.com
+      InvokedViaFunctionUrl: true
+      SourceArn:
+        Fn::Sub: arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${FrontendDistribution}
+  FrontendAssetsPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket:
+        Ref: FrontendAssetsBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Principal:
+            Service: cloudfront.amazonaws.com
+          Action: s3:GetObject
+          Resource:
+            Fn::Sub: ${FrontendAssetsBucket.Arn}/*
+          Condition:
+            StringEquals:
+              AWS:SourceArn:
+                Fn::Sub: arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${FrontendDistribution}
+  FrontendDnsA:
+    Type: AWS::Route53::RecordSet
+    Condition: HasWebZone
+    Properties:
+      HostedZoneId:
+        Ref: WebHostedZoneId
+      Name:
+        Ref: WebDomainName
+      Type: A
+      AliasTarget:
+        DNSName:
+          Fn::GetAtt:
+          - FrontendDistribution
+          - DomainName
+        HostedZoneId: Z2FDTNDATAQYW2
+  FrontendDnsAAAA:
+    Type: AWS::Route53::RecordSet
+    Condition: HasWebZone
+    Properties:
+      HostedZoneId:
+        Ref: WebHostedZoneId
+      Name:
+        Ref: WebDomainName
+      Type: AAAA
+      AliasTarget:
+        DNSName:
+          Fn::GetAtt:
+          - FrontendDistribution
+          - DomainName
+        HostedZoneId: Z2FDTNDATAQYW2
   ProductApi:
     Type: AWS::Serverless::HttpApi
     Properties:
       StageName: '$default'
+      Auth:
+        Authorizers:
+          HostAuthorizer:
+            IdentitySource: '$request.header.Authorization'
+            JwtConfiguration:
+              issuer: !Sub 'https://cognito-idp.${AWS::Region}.${AWS::URLSuffix}/${HostUserPool}'
+              audience: [!Ref HostUserPoolClient]
       AccessLogSettings:
         DestinationArn: !GetAtt ApiLogGroup.Arn
         Format: '{"requestId":"$context.requestId","routeKey":"$context.routeKey","status":"$context.status"}'
       Tags:
-        Product: mesa-de-rol
+        Product: rondamesa
         Stage: !Ref Stage
 
   ApiLogGroup:
@@ -72,7 +392,7 @@ Resources:
       Environment:
         Variables:
           STAGE: !Ref Stage
-          PRODUCT_SLUG: mesa-de-rol
+          PRODUCT_SLUG: rondamesa
       LoggingConfig:
         LogFormat: JSON
         LogGroup: !Ref HealthLogGroup
@@ -85,7 +405,7 @@ Resources:
             Method: GET
             PayloadFormatVersion: '2.0'
       Tags:
-        Product: mesa-de-rol
+        Product: rondamesa
         Stage: !Ref Stage
 
   SessionsTable:
@@ -93,6 +413,8 @@ Resources:
     DeletionPolicy: Retain
     UpdateReplacePolicy: Retain
     Properties:
+      StreamSpecification:
+        StreamViewType: NEW_IMAGE
       BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
         - AttributeName: pk
@@ -114,11 +436,405 @@ Resources:
         Enabled: true
       Tags:
         - Key: Product
-          Value: mesa-de-rol
+          Value: rondamesa
         - Key: Stage
           Value: !Ref Stage
 
+  JoinFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../services/
+      Handler: join/index.handler
+      Runtime: nodejs24.x
+      Architectures: [arm64]
+      Timeout: 10
+      MemorySize: 256
+      LoggingConfig:
+        LogGroup: !Ref RealtimeLogGroup
+        LogFormat: JSON
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref SessionsTable
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:DeleteItem', 'dynamodb:Query', 'dynamodb:ConditionCheckItem']
+              Resource: !GetAtt SessionsTable.Arn
+      Events:
+        Invite:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ProductApi
+            Path: '/api/sessions/{sessionId}/invitations'
+            Method: POST
+            Auth:
+              Authorizer: HostAuthorizer
+              AuthorizationScopes: [openid]
+        Revoke:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ProductApi
+            Path: '/api/sessions/{sessionId}/invitations/{invitationId}'
+            Method: DELETE
+            Auth:
+              Authorizer: HostAuthorizer
+              AuthorizationScopes: [openid]
+        HostTicket:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ProductApi
+            Path: '/api/sessions/{sessionId}/tickets'
+            Method: POST
+            Auth:
+              Authorizer: HostAuthorizer
+              AuthorizationScopes: [openid]
+        Redeem:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ProductApi
+            Path: '/api/join'
+            Method: POST
+        Resume:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ProductApi
+            Path: '/api/join/resume'
+            Method: POST
+
+  SocketAuthFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../services/
+      Handler: socket/index.authorize
+      Runtime: nodejs24.x
+      Architectures: [arm64]
+      Timeout: 10
+      MemorySize: 256
+      LoggingConfig:
+        LogGroup: !Ref RealtimeLogGroup
+        LogFormat: JSON
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref SessionsTable
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: ['dynamodb:GetItem']
+              Resource: !GetAtt SessionsTable.Arn
+
+  SocketFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../services/
+      Handler: socket/index.handler
+      Runtime: nodejs24.x
+      Architectures: [arm64]
+      Timeout: 10
+      MemorySize: 256
+      LoggingConfig:
+        LogGroup: !Ref RealtimeLogGroup
+        LogFormat: JSON
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref SessionsTable
+          SOCKET_ENDPOINT: !Sub 'https://${SessionSocket}.execute-api.${AWS::Region}.${AWS::URLSuffix}/${Stage}'
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:DeleteItem', 'dynamodb:ConditionCheckItem']
+              Resource: !GetAtt SessionsTable.Arn
+            - Effect: Allow
+              Action: execute-api:ManageConnections
+              Resource: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${SessionSocket}/${Stage}/POST/@connections/*'
+
+  BroadcastFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../services/
+      Handler: socket/index.publish
+      Runtime: nodejs24.x
+      Architectures: [arm64]
+      Timeout: 60
+      MemorySize: 256
+      LoggingConfig:
+        LogGroup: !Ref RealtimeLogGroup
+        LogFormat: JSON
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref SessionsTable
+          SOCKET_ENDPOINT: !Sub 'https://${SessionSocket}.execute-api.${AWS::Region}.${AWS::URLSuffix}/${Stage}'
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: ['dynamodb:Query', 'dynamodb:GetItem', 'dynamodb:DeleteItem']
+              Resource: !GetAtt SessionsTable.Arn
+            - Effect: Allow
+              Action: execute-api:ManageConnections
+              Resource: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${SessionSocket}/${Stage}/POST/@connections/*'
+      Events:
+        CommittedVersions:
+          Type: DynamoDB
+          Properties:
+            Stream: !GetAtt SessionsTable.StreamArn
+            StartingPosition: TRIM_HORIZON
+            BatchSize: 5
+            BisectBatchOnFunctionError: true
+            MaximumRecordAgeInSeconds: 3600
+            FilterCriteria:
+              Filters:
+                - Pattern: '{"dynamodb":{"NewImage":{"sk":{"S":[{"prefix":"EVENT#"}]}}}}'
+
+  RealtimeLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}/realtime'
+      RetentionInDays: 14
+
+  SessionSocket:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub '${AWS::StackName}-sessions'
+      ProtocolType: WEBSOCKET
+      RouteSelectionExpression: '$request.body.action'
+
+  SocketStage:
+    Type: AWS::ApiGatewayV2::Stage
+    DependsOn: [ConnectRoute, DisconnectRoute, CommandRoute]
+    Properties:
+      ApiId: !Ref SessionSocket
+      StageName: !Ref Stage
+      AutoDeploy: true
+      DefaultRouteSettings:
+        DataTraceEnabled: false
+        ThrottlingBurstLimit: 50
+        ThrottlingRateLimit: 25
+
+  TicketAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref SessionSocket
+      Name: ConnectionTicket
+      AuthorizerType: REQUEST
+      IdentitySource: [route.request.querystring.ticket]
+      AuthorizerUri: !Sub 'arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${SocketAuthFunction.Arn}/invocations'
+
+  TicketAuthorizerPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SocketAuthFunction
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${SessionSocket}/authorizers/${TicketAuthorizer}'
+
+  SocketIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref SessionSocket
+      IntegrationType: AWS_PROXY
+      IntegrationMethod: POST
+      IntegrationUri: !Sub 'arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${SocketFunction.Arn}/invocations'
+
+  SocketInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SocketFunction
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${SessionSocket}/${Stage}/*'
+
+  ConnectRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref SessionSocket
+      RouteKey: '$connect'
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref TicketAuthorizer
+      Target: !Sub 'integrations/${SocketIntegration}'
+
+  DisconnectRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref SessionSocket
+      RouteKey: '$disconnect'
+      AuthorizationType: NONE
+      Target: !Sub 'integrations/${SocketIntegration}'
+
+  CommandRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref SessionSocket
+      RouteKey: '$default'
+      AuthorizationType: NONE
+      Target: !Sub 'integrations/${SocketIntegration}'
+
+  HostUserPool:
+    Type: AWS::Cognito::UserPool
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      UsernameConfiguration:
+        CaseSensitive: false
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+          - Name: verified_email
+            Priority: 1
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 12
+          RequireLowercase: true
+          RequireUppercase: true
+          RequireNumbers: true
+          RequireSymbols: true
+
+  HostUserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      Domain: !Sub 'rondamesa-${Stage}-${AWS::AccountId}-${AWS::Region}'
+      UserPoolId: !Ref HostUserPool
+
+  HostUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref HostUserPool
+      GenerateSecret: false
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid, email]
+      ExplicitAuthFlows: [ALLOW_REFRESH_TOKEN_AUTH]
+      SupportedIdentityProviders: [COGNITO]
+      EnableTokenRevocation: true
+      PreventUserExistenceErrors: ENABLED
+      AccessTokenValidity: 15
+      IdTokenValidity: 15
+      RefreshTokenValidity: 7
+      TokenValidityUnits:
+        AccessToken: minutes
+        IdToken: minutes
+        RefreshToken: days
+      CallbackURLs:
+        - !Sub 'https://${WebDomainName}/'
+        - !If [IsDevelopment, 'http://localhost:4200/', !Ref 'AWS::NoValue']
+      LogoutURLs:
+        - !Sub 'https://${WebDomainName}/'
+        - !If [IsDevelopment, 'http://localhost:4200/', !Ref 'AWS::NoValue']
+
+  SessionsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../services/
+      Handler: sessions/index.handler
+      Runtime: nodejs24.x
+      Architectures: [arm64]
+      Timeout: 8
+      MemorySize: 256
+      LoggingConfig:
+        LogFormat: JSON
+        LogGroup: !Ref SessionsLogGroup
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref SessionsTable
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:ConditionCheckItem]
+              Resource: !GetAtt SessionsTable.Arn
+      Events:
+        CreateSession:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ProductApi
+            Path: /api/sessions
+            Method: POST
+            Auth:
+              Authorizer: HostAuthorizer
+              AuthorizationScopes: [openid]
+        ReadSession:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ProductApi
+            Path: /api/sessions/{sessionId}
+            Method: GET
+            Auth:
+              Authorizer: HostAuthorizer
+              AuthorizationScopes: [openid]
+        CloseSession:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ProductApi
+            Path: /api/sessions/{sessionId}/close
+            Method: POST
+            Auth:
+              Authorizer: HostAuthorizer
+              AuthorizationScopes: [openid]
+
+  TurnsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../services/
+      Handler: turns/index.handler
+      Runtime: nodejs24.x
+      Architectures: [arm64]
+      Timeout: 8
+      MemorySize: 256
+      LoggingConfig:
+        LogFormat: JSON
+        LogGroup: !Ref TurnsLogGroup
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref SessionsTable
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:ConditionCheckItem]
+              Resource: !GetAtt SessionsTable.Arn
+      Events:
+        AdvanceTurn:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ProductApi
+            Path: /api/sessions/{sessionId}/turns
+            Method: POST
+            Auth:
+              Authorizer: HostAuthorizer
+              AuthorizationScopes: [openid]
+
+  SessionsLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}/sessions'
+      RetentionInDays: 14
+
+  TurnsLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}/turns'
+      RetentionInDays: 14
+
 Outputs:
+  FrontendAssetsBucketName:
+    Value:
+      Ref: FrontendAssetsBucket
+  FrontendDistributionId:
+    Value:
+      Ref: FrontendDistribution
+  FrontendFunctionName:
+    Value:
+      Ref: FrontendFunction
+  FrontendUrl:
+    Value:
+      Fn::If:
+      - UseWebDomain
+      - Fn::Sub: https://${WebDomainName}
+      - Fn::Sub: https://${FrontendDistribution.DomainName}
+  HostUserPoolId:
+    Value: !Ref HostUserPool
+  HostClientId:
+    Value: !Ref HostUserPoolClient
+  WebSocketUrl:
+    Value: !Sub 'wss://${SessionSocket}.execute-api.${AWS::Region}.${AWS::URLSuffix}/${Stage}'
+
   HealthUrl:
     Description: Public liveness endpoint.
     Value: !Sub 'https://${ProductApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/api/health'

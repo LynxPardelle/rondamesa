@@ -1,6 +1,6 @@
-# Mesa de Rol
+# RondaMesa
 
-Mesa de Rol acompaña partidas presenciales en teléfonos. El anfitrión abre una sesión, comparte una invitación y coordina un orden de turnos visible para las personas de la mesa. El anfitrión paga por funciones de sesión y continuidad. Los jugadores invitados entran gratis. La unidad de precio propuesta es el anfitrión con sesiones activas y capacidad acotada de invitados.
+RondaMesa acompaña partidas presenciales en teléfonos. El anfitrión abre una sesión, comparte una invitación y coordina un orden de turnos visible para las personas de la mesa. El anfitrión paga por funciones de sesión y continuidad. Los jugadores invitados entran gratis. La unidad de precio propuesta es el anfitrión con sesiones activas y capacidad acotada de invitados.
 
 ## Recorrido
 
@@ -24,9 +24,11 @@ La primera oferta organiza sesiones y turnos. El contenido descriptivo de los pa
 | AC-06 | Tras una desconexión o un mensaje duplicado, el cliente representa la versión autoritativa y conserva el orden de la mesa. |
 | AC-07 | El anfitrión puede cerrar una sesión y revocar nuevas conexiones. Los plazos de conservación aparecen en la interfaz antes de guardar una mesa. |
 
-## Base implementada
+## Implementación
 
-La función pura `advanceTurn` calcula el siguiente estado y un recibo sin modificar la entrada. Las pruebas comprueban vueltas de ronda, versión, conflicto de un segundo comando y repetición. La infraestructura reserva la tabla con TTL y expone la salud del proceso. El almacenamiento transaccional, las invitaciones, Cognito, WebSocket, los cobros y la recuperación de conexión son fases posteriores.
+El anfitrión entra con Cognito. La sesión tiene nombre, orden, turno, ronda y versión. El avance y el cierre comprueban el acceso y confirman los cambios en DynamoDB. Cada invitación se canjea una vez y entrega un ticket breve para conectar un teléfono. El cliente usa una credencial de reconexión para obtener un nuevo ticket. La consola muestra los cambios de turno confirmados y permite recuperar el estado. El precio por anfitrión sigue siendo una hipótesis comercial. El piloto, la restauración y los cobros se evalúan por separado.
+
+La invitación dura 15 minutos y admite un canje. La mesa acepta hasta 24 invitados activos. La identidad de invitado y su credencial de reconexión duran 24 horas. Cada conexión usa un ticket de 60 segundos. Al reconectar, el jugador obtiene un ticket nuevo y recupera la versión confirmada del turno.
 
 ## Uso de material previo
 

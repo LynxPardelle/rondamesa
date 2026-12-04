@@ -1,25 +1,25 @@
 version = 0.1
 
 [development.deploy.parameters]
-stack_name = "mesa-de-rol-development"
+stack_name = "rondamesa-development"
 resolve_s3 = true
 capabilities = "CAPABILITY_IAM"
 confirm_changeset = true
 fail_on_empty_changeset = false
-parameter_overrides = "Stage=development"
+parameter_overrides = "Stage=development WebDomainName=development-rondamesa.lynxpardelle.com"
 
 [testing.deploy.parameters]
-stack_name = "mesa-de-rol-testing"
+stack_name = "rondamesa-testing"
 resolve_s3 = true
 capabilities = "CAPABILITY_IAM"
 confirm_changeset = true
 fail_on_empty_changeset = false
-parameter_overrides = "Stage=testing"
+parameter_overrides = "Stage=testing WebDomainName=testing-rondamesa.lynxpardelle.com"
 
 [production.deploy.parameters]
-stack_name = "mesa-de-rol-production"
+stack_name = "rondamesa-production"
 resolve_s3 = true
 capabilities = "CAPABILITY_IAM"
 confirm_changeset = true
 fail_on_empty_changeset = false
-parameter_overrides = "Stage=production"
+parameter_overrides = "Stage=production WebDomainName=rondamesa.lynxpardelle.com"

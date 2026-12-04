@@ -1,0 +1,17 @@
+{
+  "name": "rondamesa-services",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.15.0 <25"
+  },
+  "dependencies": {
+    "@aws-sdk/client-apigatewaymanagementapi": "3.1184.0",
+    "@aws-sdk/client-dynamodb": "3.1184.0",
+    "@aws-sdk/lib-dynamodb": "3.1184.0"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-dynamodb-streams": "3.1184.0"
+  }
+}
