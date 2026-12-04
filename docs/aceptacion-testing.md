@@ -1,5 +1,7 @@
 # Aceptación de RondaMesa en AWS testing
 
+El 4 de diciembre de 2026 a las 00:52 UTC (3 de diciembre, hora de Ciudad de México), la prueba de API terminó correctamente en AWS. Dos anfitriones entraron con Cognito. La invitación y el ticket admitieron una sola solicitud cada uno. Los dos avances concurrentes devolvieron HTTP 409 y 200. El invitado recibió la versión 1 en una conexión WebSocket real y la recuperó al reconectar. La mesa cerró en versión 2 y rechazó nuevos ingresos. El script eliminó sus dos usuarios y una lectura consistente posterior encontró cero registros de la sesión ficticia. El navegador de prueba resolvió el nombre mediante DNS público mientras el resolvedor de Windows aún conservaba una respuesta negativa.
+
 Los dos recorridos usan el stack `rondamesa-testing` de `us-east-1`. Se pueden ejecutar en paralelo desde la raíz después del despliegue. Se necesita Node 24, AWS CLI, las dependencias de `services/` y `web/`, y una identidad AWS del ambiente. Para el recorrido de ingreso también se necesitan Python con boto3 y Chromium. `CHROMIUM_PATH` puede indicar el ejecutable del navegador.
 
 | Comando | Verificación |
